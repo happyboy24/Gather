@@ -2,6 +2,9 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { env } from './config/env.js';
 import { ensureBucket, getObjectStream, saveObject } from './config/storage.js';
@@ -17,13 +20,24 @@ const userRepo = new UserRepository(tileRepo.getDb());
 
 const app = express();
 app.disable('x-powered-by');
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: env.clientOrigin }));
+
+// In production the client is served from the same origin, so CORS on API routes
+// is only needed in dev (where client runs on a different port).
+const corsOrigins = env.nodeEnv === 'production'
+  ? false   // same-origin — no CORS header needed
+  : env.clientOrigin;
+
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  // Allow inline scripts/styles that Vite injects into index.html
+  contentSecurityPolicy: false,
+}));
+app.use(cors({ origin: corsOrigins }));
 app.use(express.json({ limit: '16kb' }));
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
-  cors: { origin: env.clientOrigin, methods: ['GET', 'POST'] },
+  cors: { origin: corsOrigins || env.clientOrigin, methods: ['GET', 'POST'] },
 });
 
 app.use('/api', createApiRouter(tileRepo, userRepo, io));
@@ -58,6 +72,22 @@ app.use(
     res.status(500).json({ error: 'The server could not complete this request.' });
   },
 );
+
+// ── Serve built client in production ─────────────────────────────────────────
+
+// Resolve client/dist relative to this file. In the compiled output the file is at
+// server/dist/server.js, so we go two levels up to the repo root then into client/dist.
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const clientDist = resolve(join(__dirname, '..', '..', 'client', 'dist'));
+
+if (env.nodeEnv === 'production' && existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  // All non-API, non-upload routes fall through to index.html (client-side router)
+  app.get('*', (_req, res) => {
+    res.sendFile(join(clientDist, 'index.html'));
+  });
+  console.log(`Serving client from ${clientDist}`);
+}
 
 // ── Startup ───────────────────────────────────────────────────────────────────
 

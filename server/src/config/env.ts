@@ -19,6 +19,9 @@ export const env = {
   port: requireInt('PORT', 3001),
   nodeEnv: process.env['NODE_ENV'] ?? 'development',
   clientOrigin: process.env['CLIENT_ORIGIN'] ?? 'http://localhost:5173',
+  // Public-facing base URL of this server (no trailing slash).
+  // Set to your deployed URL in production, e.g. https://gather-h67z.onrender.com
+  publicUrl: process.env['PUBLIC_URL'] ?? '',
   databasePath: process.env['DATABASE_PATH'] ?? './data/tiles.sqlite',
 
   // JWT signing secret — MUST be set in production

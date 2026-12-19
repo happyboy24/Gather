@@ -24,14 +24,17 @@ export async function ensureBucket(): Promise<void> {
 
 /** Returns a URL the browser can PUT the image to directly. */
 export function createUploadUrl(objectKey: string): Promise<string> {
-  // The client will PUT to this URL; Express handles it in server.ts.
-  const url = `http://localhost:${env.port}/uploads/${encodeURIComponent(objectKey)}`;
+  // In production PUBLIC_URL is the deployed origin (e.g. https://gather-h67z.onrender.com).
+  // In dev it's just localhost.
+  const base = env.publicUrl || `http://localhost:${env.port}`;
+  const url = `${base}/uploads/${encodeURIComponent(objectKey)}`;
   return Promise.resolve(url);
 }
 
 /** Returns a URL the browser can use to load the image. */
 export function createReadUrl(objectKey: string): Promise<string> {
-  const url = `http://localhost:${env.port}/uploads/${encodeURIComponent(objectKey)}`;
+  const base = env.publicUrl || `http://localhost:${env.port}`;
+  const url = `${base}/uploads/${encodeURIComponent(objectKey)}`;
   return Promise.resolve(url);
 }
 
