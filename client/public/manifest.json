@@ -1,0 +1,10 @@
+{
+  "name": "Gather Live Photo Wall",
+  "short_name": "Gather",
+  "description": "Capture and share moments on a live photo wall.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f2eb",
+  "theme_color": "#f5f2eb",
+  "icons": []
+}
