@@ -14,7 +14,7 @@ import type { TileMetadata, TileRect } from './types/collage.types';
 type WallTab = 'global' | 'mine';
 
 export default function App() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<WallTab>('global');
   const [globalTiles, setGlobalTiles] = useState<TileMetadata[]>([]);
@@ -175,7 +175,6 @@ export default function App() {
   }, []);
 
   const handleAddPhoto = () => {
-    if (!user) { window.location.href = '/login'; return; }
     setCameraOpen(true);
   };
 
@@ -187,14 +186,6 @@ export default function App() {
         <a className="wordmark" href="/" aria-label="Gather home"><span className="wordmark-mark">g.</span>gather</a>
         <div className="wall-status"><span className="live-dot" /> LIVE PHOTO WALL</div>
         <div className="topbar-right">
-          {user ? (
-            <>
-              <span className="topbar-user">{user.displayName}</span>
-              <button className="button button-outline topbar-action" onClick={signOut}>Sign out</button>
-            </>
-          ) : (
-            <a className="button button-outline topbar-action" href="/login">Sign in</a>
-          )}
           <button className="button button-dark topbar-action" onClick={handleAddPhoto}>
             <span className="plus">+</span> Add a photo
           </button>

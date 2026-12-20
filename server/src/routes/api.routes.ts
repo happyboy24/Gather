@@ -26,15 +26,15 @@ export function createApiRouter(
   router.post('/auth/verify',       (req, res, next) => { void authCtr.verify(req, res, next); });
   router.get('/auth/me', requireAuth, (req, res, next) => { void authCtr.me(req, res, next); });
 
-  // Share
-  router.post('/share',        requireAuth, (req, res, next) => { void shareCtr.create(req, res, next); });
+  // Share (no auth required)
+  router.post('/share',        optionalAuth, (req, res, next) => { void shareCtr.create(req, res, next); });
   router.get('/share/:token',  (req, res, next) => { void shareCtr.resolve(req, res, next); });
 
   // Tiles — list is public (supports ?shareToken and ?userId filters)
   router.get('/tiles', (req, res, next) => { void tileCtr.list(req, res, next); });
 
-  // Upload requires auth
-  router.post('/tiles/upload-url', requireAuth, uploadRateLimiter, (req, res, next) => { void tileCtr.createUploadUrl(req, res, next); });
+  // Upload is open (no auth required)
+  router.post('/tiles/upload-url', optionalAuth, uploadRateLimiter, (req, res, next) => { void tileCtr.createUploadUrl(req, res, next); });
   router.post('/tiles',            optionalAuth, uploadRateLimiter, (req, res, next) => { void tileCtr.create(req, res, next); });
 
   // Delete: owner or admin (optionalAuth lets us read userId; controller enforces ownership)
