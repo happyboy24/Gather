@@ -52,7 +52,14 @@ export function createAuthController(userRepo: UserRepository) {
         userRepo.pruneMagicLinks();
 
         const link = `${env.clientOrigin}/auth/verify?token=${token}`;
-        await sendMagicLink(lowerEmail, link);
+        try {
+          await sendMagicLink(lowerEmail, link);
+        } catch (emailErr) {
+          // Don't leak internal details, but do tell the user delivery failed
+          console.error('Failed to send magic link:', emailErr);
+          res.status(503).json({ error: 'Could not send the sign-in email. Please try again later.' });
+          return;
+        }
 
         // Always respond success to avoid leaking whether the email is registered
         res.json({ message: 'Check your email for a sign-in link.' });

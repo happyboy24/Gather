@@ -1,26 +1,21 @@
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 import { env } from '../config/env.js';
 
-function createTransport() {
-  if (env.smtpHost) {
-    return nodemailer.createTransport({
-      host: env.smtpHost,
-      port: env.smtpPort,
-      secure: env.smtpPort === 465,
-      auth: env.smtpUser
-        ? { user: env.smtpUser, pass: env.smtpPass }
-        : undefined,
-    });
+function createClient(): Resend | null {
+  if (env.resendApiKey) {
+    return new Resend(env.resendApiKey);
   }
-  // Dev fallback: log the magic link to stdout
   return null;
 }
 
 export async function sendMagicLink(email: string, link: string): Promise<void> {
-  const transport = createTransport();
+  const client = createClient();
 
-  if (!transport) {
-    // No SMTP configured — print the link so dev mode still works
+  if (!client) {
+    if (env.nodeEnv === 'production') {
+      throw new Error('RESEND_API_KEY is not configured. Cannot send magic link.');
+    }
+    // Dev fallback: print the link to stdout so dev mode still works without an API key
     console.log('\n────────────────────────────────────────');
     console.log(`Magic link for ${email}:`);
     console.log(link);
@@ -28,7 +23,7 @@ export async function sendMagicLink(email: string, link: string): Promise<void> 
     return;
   }
 
-  await transport.sendMail({
+  const { error } = await client.emails.send({
     from: env.emailFrom,
     to: email,
     subject: 'Your Gather login link',
@@ -52,4 +47,8 @@ export async function sendMagicLink(email: string, link: string): Promise<void> 
       </html>
     `,
   });
+
+  if (error) {
+    throw new Error(`Resend delivery failed: ${error.message}`);
+  }
 }
