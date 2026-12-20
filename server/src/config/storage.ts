@@ -40,16 +40,16 @@ export function createReadUrl(objectKey: string): Promise<string> {
 
 export async function verifyObject(
   objectKey: string,
-): Promise<{ size: number; contentType: string | undefined; isWebp: boolean }> {
+): Promise<{ size: number; contentType: string | undefined; isWebp: boolean; isJpeg: boolean }> {
   const filePath = join(uploadsDir, objectKey);
 
   if (!existsSync(filePath)) {
-    return { size: 0, contentType: undefined, isWebp: false };
+    return { size: 0, contentType: undefined, isWebp: false, isJpeg: false };
   }
 
   const info = await stat(filePath);
 
-  // Read the first 12 bytes to check for the WebP magic bytes.
+  // Read the first 12 bytes to check magic bytes.
   const buffer = Buffer.alloc(12);
   const fd = await import('node:fs/promises').then((m) => m.open(filePath, 'r'));
   try {
@@ -62,11 +62,13 @@ export async function verifyObject(
     buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
     buffer.subarray(8, 12).toString('ascii') === 'WEBP';
 
-  return {
-    size: info.size,
-    contentType: isWebp ? 'image/webp' : 'application/octet-stream',
-    isWebp,
-  };
+  // JPEG files start with FF D8 FF
+  const isJpeg =
+    buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+
+  const contentType = isWebp ? 'image/webp' : isJpeg ? 'image/jpeg' : 'application/octet-stream';
+
+  return { size: info.size, contentType, isWebp, isJpeg };
 }
 
 export async function deleteObject(objectKey: string): Promise<void> {

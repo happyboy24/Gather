@@ -20,7 +20,7 @@ import { verifyShareToken } from '../services/tokenService.js';
 // ── Validation schemas ────────────────────────────────────────────────────────
 
 const uploadUrlSchema = z.object({
-  mimeType: z.literal('image/webp'),
+  mimeType: z.enum(['image/webp', 'image/jpeg']),
   width: z.number().int().positive().max(MAX_IMAGE_DIMENSION),
   height: z.number().int().positive().max(MAX_IMAGE_DIMENSION),
   size: z.number().int().positive().max(MAX_IMAGE_BYTES),
@@ -73,7 +73,8 @@ export function createTileController(repository: TileRepository, io: Server) {
           return;
         }
         const id = randomUUID();
-        const objectKey = `tiles/${id}.webp`;
+        const ext = result.data.mimeType === 'image/jpeg' ? 'jpg' : 'webp';
+        const objectKey = `tiles/${id}.${ext}`;
         const uploadUrl = await createUploadUrl(objectKey);
         res.status(201).json({ tileId: id, objectKey, uploadUrl, expiresIn: 300 });
       } catch (err) {
@@ -90,7 +91,7 @@ export function createTileController(repository: TileRepository, io: Server) {
         }
         const { id, objectKey, width, height } = result.data;
 
-        if (objectKey !== `tiles/${id}.webp`) {
+        if (objectKey !== `tiles/${id}.webp` && objectKey !== `tiles/${id}.jpg`) {
           res.status(400).json({ error: 'Upload key does not match the reserved photo.' });
           return;
         }
@@ -103,8 +104,7 @@ export function createTileController(repository: TileRepository, io: Server) {
         if (
           object.size <= 0 ||
           object.size > MAX_IMAGE_BYTES ||
-          object.contentType !== 'image/webp' ||
-          !object.isWebp
+          (!object.isWebp && !object.isJpeg)
         ) {
           res.status(400).json({ error: 'Uploaded image is invalid or exceeds the 8 MB limit.' });
           return;

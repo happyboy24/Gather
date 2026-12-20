@@ -92,10 +92,10 @@ export default function App() {
     dismissTimer.current = setTimeout(() => setToast(null), 4200);
   };
 
-  const upload = async (blob: Blob, width: number, height: number) => {
+  const upload = async (blob: Blob, mimeType: string, width: number, height: number) => {
     setIsUploading(true);
     try {
-      const tile = await uploadTile(blob, width, height);
+      const tile = await uploadTile(blob, mimeType, width, height);
       const merge = (current: TileMetadata[]) =>
         current.some((t) => t.id === tile.id) ? current : [tile, ...current].sort((a, b) => b.createdAt - a.createdAt);
       setGlobalTiles(merge);
@@ -141,12 +141,16 @@ export default function App() {
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas 2D context is unavailable.');
       context.drawImage(image, 0, 0, width, height);
+
+      // Prefer WebP; fall back to JPEG on browsers that don't support WebP encoding (e.g. iOS Safari).
+      const preferWebp = canvas.toDataURL('image/webp').startsWith('data:image/webp');
+      const mimeType = preferWebp ? 'image/webp' : 'image/jpeg';
+
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
         (result) => result ? resolve(result) : reject(new Error('Image compression failed.')),
-        'image/webp', 0.82,
+        mimeType, 0.82,
       ));
-      if (blob.type !== 'image/webp') throw new Error('This browser cannot encode WebP images.');
-      await upload(blob, width, height);
+      await upload(blob, mimeType, width, height);
     } catch (error) {
       announce(error instanceof Error ? error.message : 'Could not add that image.');
     } finally {
@@ -154,8 +158,8 @@ export default function App() {
     }
   };
 
-  const captureAndUpload = async (blob: Blob, width: number, height: number) => {
-    try { await upload(blob, width, height); } catch { /* upload handler announces error */ }
+  const captureAndUpload = async (blob: Blob, mimeType: string, width: number, height: number) => {
+    try { await upload(blob, mimeType, width, height); } catch { /* upload handler announces error */ }
   };
 
   useEffect(() => {

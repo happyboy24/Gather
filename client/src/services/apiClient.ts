@@ -70,19 +70,19 @@ export async function fetchTiles(opts?: { userId?: string; shareToken?: string }
   return page.tiles;
 }
 
-export function reserveUpload(width: number, height: number, size: number): Promise<UploadReservation> {
+export function reserveUpload(mimeType: string, width: number, height: number, size: number): Promise<UploadReservation> {
   return request('/api/tiles/upload-url', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mimeType: 'image/webp', width, height, size }),
+    body: JSON.stringify({ mimeType, width, height, size }),
   });
 }
 
-export async function uploadTile(blob: Blob, width: number, height: number): Promise<TileMetadata> {
-  const reservation = await reserveUpload(width, height, blob.size);
+export async function uploadTile(blob: Blob, mimeType: string, width: number, height: number): Promise<TileMetadata> {
+  const reservation = await reserveUpload(mimeType, width, height, blob.size);
   const uploadResponse = await fetch(reservation.uploadUrl, {
     method: 'PUT',
-    headers: { 'Content-Type': 'image/webp' },
+    headers: { 'Content-Type': mimeType },
     body: blob,
   });
   if (!uploadResponse.ok) throw new Error('Photo upload failed. Please try again.');

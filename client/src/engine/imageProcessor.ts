@@ -1,8 +1,23 @@
+/** Preferred format, with JPEG as a fallback for browsers that don't support WebP encoding (e.g. iOS Safari < 17). */
+const PREFERRED_MIME = 'image/webp';
+const FALLBACK_MIME = 'image/jpeg';
+
+function supportsWebpEncoding(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    return canvas.toDataURL(PREFERRED_MIME).startsWith('data:image/webp');
+  } catch {
+    return false;
+  }
+}
+
 export async function captureAndCompressFrame(
   videoEl: HTMLVideoElement,
   maxDimension = 1080,
   quality = 0.82,
-): Promise<{ blob: Blob; width: number; height: number }> {
+): Promise<{ blob: Blob; mimeType: string; width: number; height: number }> {
   const { videoWidth, videoHeight } = videoEl;
   if (!videoWidth || !videoHeight) {
     throw new Error('The camera is not ready yet. Try again in a moment.');
@@ -22,18 +37,18 @@ export async function captureAndCompressFrame(
   if (!context) throw new Error('Canvas 2D context is unavailable.');
   context.drawImage(videoEl, 0, 0, width, height);
 
+  const mimeType = supportsWebpEncoding() ? PREFERRED_MIME : FALLBACK_MIME;
+
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (result) => {
         if (result) resolve(result);
         else reject(new Error('Image compression failed.'));
       },
-      'image/webp',
+      mimeType,
       quality,
     );
   });
-  if (blob.type !== 'image/webp') {
-    throw new Error('This browser cannot encode WebP images.');
-  }
-  return { blob, width, height };
+
+  return { blob, mimeType, width, height };
 }

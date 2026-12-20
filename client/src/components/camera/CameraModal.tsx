@@ -6,7 +6,7 @@ import { PermissionGuard } from './PermissionGuard';
 interface CameraModalProps {
   isUploading: boolean;
   onClose: () => void;
-  onCapture: (blob: Blob, width: number, height: number) => Promise<void>;
+  onCapture: (blob: Blob, mimeType: string, width: number, height: number) => Promise<void>;
   onChooseFile: (file: File) => Promise<void>;
 }
 
@@ -24,7 +24,7 @@ export function CameraModal({ isUploading, onClose, onCapture, onChooseFile }: C
     setCaptureError(null);
     try {
       const frame = await captureAndCompressFrame(camera.videoRef.current);
-      await onCapture(frame.blob, frame.width, frame.height);
+      await onCapture(frame.blob, frame.mimeType, frame.width, frame.height);
     } catch (error) {
       setCaptureError(error instanceof Error ? error.message : 'Could not capture photo.');
     }
@@ -54,7 +54,7 @@ export function CameraModal({ isUploading, onClose, onCapture, onChooseFile }: C
             />
           ) : (
             <>
-              <video ref={camera.videoRef} className="camera-video" playsInline muted />
+              <video ref={camera.videoRef} className="camera-video" playsInline autoPlay muted />
               {!camera.isReady && <div className="camera-loading">Starting camera…</div>}
               <span className="viewfinder-corner corner-tl" />
               <span className="viewfinder-corner corner-tr" />
@@ -79,7 +79,7 @@ export function CameraModal({ isUploading, onClose, onCapture, onChooseFile }: C
           <button className="flip-button" onClick={camera.flip} aria-label={`Switch to ${camera.facingMode === 'user' ? 'back' : 'front'} camera`}>
             ↻ <span>Flip</span>
           </button>
-          <input ref={fileInputRef} className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={(event) => void handleFile(event)} />
+          <input ref={fileInputRef} className="visually-hidden" type="file" accept="image/*" onChange={(event) => void handleFile(event)} />
         </footer>
         {isUploading && <div className="uploading-label">Adding your photo…</div>}
       </section>

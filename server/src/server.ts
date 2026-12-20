@@ -45,7 +45,7 @@ app.use('/api', createApiRouter(tileRepo, userRepo, io));
 // ── Local file storage routes ─────────────────────────────────────────────────
 
 // Receive a file upload from the browser (replaces S3 presigned PUT).
-app.put('/uploads/:key(*)', express.raw({ type: 'image/webp', limit: '10mb' }), (req, res) => {
+app.put('/uploads/:key(*)', express.raw({ type: ['image/webp', 'image/jpeg'], limit: '10mb' }), (req, res) => {
   const objectKey = req.params['key'] ?? '';
   if (!objectKey) { res.status(400).json({ error: 'Missing key.' }); return; }
   void saveObject(objectKey, req.body as Buffer).then(() => {
@@ -60,7 +60,8 @@ app.get('/uploads/:key(*)', (req, res) => {
   const objectKey = req.params['key'] ?? '';
   const stream = getObjectStream(objectKey);
   if (!stream) { res.status(404).end(); return; }
-  res.setHeader('Content-Type', 'image/webp');
+  const contentType = objectKey.endsWith('.jpg') ? 'image/jpeg' : 'image/webp';
+  res.setHeader('Content-Type', contentType);
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   stream.pipe(res);
 });
